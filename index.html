@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Home Page with Delete</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap');
+
+        :root {
+            --bg-color: #121212;
+            --card-bg: #252525;
+            --text-color: #ffffff;
+            --accent-color: #a8c7fa;
+            --input-bg: #303030;
+            --delete-color: #cf6679; /* ডিলিট বাটনের লাল রং */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- ঘড়ি --- */
+        .clock-container {
+            margin-top: 8vh;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        #time { font-size: 55px; font-weight: 500; color: var(--accent-color); margin: 0; }
+        #date { font-size: 15px; opacity: 0.7; }
+
+        /* --- শর্টকাট গ্রিড --- */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px 15px; /* Row gap একটু বাড়ানো হলো ডিলিট বাটনের জন্য */
+            width: 90%;
+            max-width: 400px;
+            padding: 15px 10px;
+            max-height: 35vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .shortcut-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: white;
+            position: relative; /* ডিলিট বাটন পজিশন করার জন্য */
+        }
+
+        /* --- নতুন ডিলিট বাটন স্টাইল --- */
+        .delete-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--delete-color);
+            color: white;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            cursor: pointer;
+            z-index: 5; /* আইকনের ওপরে থাকবে */
+        }
+        .delete-btn span { font-size: 16px; font-weight: bold; }
+
+        .icon-box {
+            width: 55px;
+            height: 55px;
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .shortcut-card:active .icon-box { transform: scale(0.95); }
+        .icon-box img { width: 28px; height: 28px; border-radius: 4px; }
+        
+        .shortcut-name {
+            margin-top: 5px;
+            font-size: 11px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 55px;
+            opacity: 0.8;
+        }
+
+        .add-btn { border: 2px dashed #555; background: transparent; cursor: pointer; }
+        .add-btn span { font-size: 28px; color: #888; }
+
+        /* --- সার্চ বার এবং সাজেশন --- */
+        .search-wrapper {
+            position: fixed;
+            bottom: 30px;
+            width: 90%;
+            max-width: 500px;
+            z-index: 10;
+        }
+
+        .search-box {
+            background-color: var(--input-bg);
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 2;
+        }
+
+        .search-icon { color: #aaa; margin-right: 10px; }
+        input[type="text"] {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 16px;
+            width: 100%;
+            outline: none;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* অটো কমপ্লিট লিস্ট */
+        .suggestions-list {
+            position: absolute;
+            bottom: 25px; 
+            left: 0;
+            width: 100%;
+            background-color: #2a2a2a;
+            border-radius: 20px 20px 0 0;
+            padding-bottom: 30px;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            padding-bottom: 35px; 
+            display: none; 
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.3);
+            z-index: 1;
+        }
+
+        .suggestions-list li {
+            padding: 12px 20px;
+            border-bottom: 1px solid #3a3a3a;
+            cursor: pointer;
+            font-size: 15px;
+            color: #ddd;
+        }
+        
+        .suggestions-list li:first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+        .suggestions-list li:active { background-color: #3a3a3a; }
+
+        /* --- কাস্টম পপ-আপ (Modal) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background: #252525;
+            padding: 25px;
+            border-radius: 20px;
+            width: 80%;
+            max-width: 300px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .modal-title { font-size: 18px; margin-bottom: 20px; color: var(--accent-color); }
+        
+        .modal-input {
+            width: 90%;
+            padding: 12px;
+            margin-bottom: 15px;
+            background: #333;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            outline: none;
+        }
+
+        .btn-group { display: flex; justify-content: space-between; margin-top: 10px; }
+        
+        .btn {
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn-cancel { background: #444; color: white; }
+        .btn-save { background: var(--accent-color); color: #121212; }
+
+    </style>
+</head>
+<body>
+
+    <div class="clock-container">
+        <h1 id="time">00:00</h1>
+        <div id="date">Loading...</div>
+    </div>
+
+    <div class="grid-container" id="shortcutGrid"></div>
+
+    <div class="search-wrapper">
+        <ul class="suggestions-list" id="suggestions"></ul>
+        <form action="https://www.google.com/search" method="GET" class="search-box" id="searchForm">
+            <span class="material-icons-round search-icon">search</span>
+            <input type="text" id="searchInput" name="q" placeholder="Search or type URL..." autocomplete="off">
+        </form>
+    </div>
+
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-box">
+            <div class="modal-title">Add New Shortcut</div>
+            <input type="text" id="siteName" class="modal-input" placeholder="Website Name (e.g. Google)">
+            <input type="text" id="siteUrl" class="modal-input" placeholder="Link (e.g. google.com)">
+            <div class="btn-group">
+                <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-save" onclick="saveShortcut()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ১. ঘড়ি ---
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('time').innerText = 
+                String(now.getHours()).padStart(2, '0') + ':' + 
+                String(now.getMinutes()).padStart(2, '0');
+            const options = { weekday: 'long', month: 'short', day: 'numeric' };
+            document.getElementById('date').innerText = now.toLocaleDateString('en-US', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- ২. শর্টকাট ম্যানেজমেন্ট ---
+        const grid = document.getElementById('shortcutGrid');
+        let shortcuts = JSON.parse(localStorage.getItem('myShortcuts')) || [
+            { name: 'YouTube', url: 'https://youtube.com' },
+            { name: 'Facebook', url: 'https://facebook.com' }
+        ];
+
+        function renderShortcuts() {
+            grid.innerHTML = '';
+            shortcuts.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'shortcut-card';
+                const iconUrl = `https://www.google.com/s2/favicons?domain=${item.url}&sz=64`;
+
+                // এখানে ডিলিট বাটন যোগ করা হয়েছে এবং মেইন লিংকের ক্লিক বন্ধ করা হয়েছে
+                div.innerHTML = `
+                    <div class="delete-btn" onclick="deleteShortcutItem(event, ${index}, '${item.name}')">
+                        <span class="material-icons-round">close</span>
+                    </div>
+                    <a href="${item.url}" class="icon-box">
+                        <img src="${iconUrl}" onerror="this.src='https://via.placeholder.com/32'">
+                    </a>
+                    <div class="shortcut-name">${item.name}</div>
+                `;
+                
+                grid.appendChild(div);
+            });
+
+            // অ্যাড বাটন (এটিতে ডিলিট বাটন থাকবে না)
+            const addBtn = document.createElement('div');
+            addBtn.className = 'shortcut-card';
+            addBtn.onclick = openModal;
+            addBtn.innerHTML = `
+                <div class="icon-box add-btn"><span class="material-icons-round">add</span></div>
+                <div class="shortcut-name">Add</div>
+            `;
+            grid.appendChild(addBtn);
+        }
+
+        // --- নতুন ডিলিট ফাংশন ---
+        function deleteShortcutItem(event, index, name) {
+            event.stopPropagation(); // লাল বাটনে ক্লিক করলে যেন ওয়েবসাইট ওপেন না হয়
+            if(confirm(`Delete "${name}"?`)) {
+                shortcuts.splice(index, 1);
+                saveAndRender();
+            }
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('myShortcuts', JSON.stringify(shortcuts));
+            renderShortcuts();
+        }
+        renderShortcuts();
+
+        // --- ৩. পপ-আপ ফর্ম (Modal) লজিক ---
+        const modal = document.getElementById('addModal');
+        const nameInput = document.getElementById('siteName');
+        const urlInput = document.getElementById('siteUrl');
+
+        function openModal() {
+            modal.style.display = 'flex';
+            nameInput.value = '';
+            urlInput.value = '';
+            nameInput.focus();
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        function saveShortcut() {
+            const name = nameInput.value.trim();
+            let url = urlInput.value.trim();
+
+            if (name && url) {
+                if (!url.startsWith('http')) {
+                    url = 'https://' + url;
+                }
+                shortcuts.push({ name, url });
+                saveAndRender();
+                closeModal();
+            } else {
+                alert("Please fill both fields!");
+            }
+        }
+
+        // --- ৪. সার্চ সাজেশন ---
+        const searchInput = document.getElementById('searchInput');
+        const suggestionsList = document.getElementById('suggestions');
+
+        searchInput.addEventListener('input', function() {
+            const query = this.value;
+            if (query.length > 0) {
+                const script = document.createElement('script');
+                script.src = `https://suggestqueries.google.com/complete/search?client=firefox&q=${query}&callback=handleSuggestions`;
+                document.body.appendChild(script);
+            } else {
+                suggestionsList.style.display = 'none';
+            }
+        });
+
+        window.handleSuggestions = function(data) {
+            const results = data[1];
+            suggestionsList.innerHTML = '';
+            
+            if (results.length > 0) {
+                suggestionsList.style.display = 'block';
+                results.slice(0, 5).forEach(text => {
+                    const li = document.createElement('li');
+                    li.innerText = text;
+                    li.onclick = function() {
+                        searchInput.value = text;
+                        document.getElementById('searchForm').submit();
+                    };
+                    suggestionsList.appendChild(li);
+                });
+            } else {
+                suggestionsList.style.display = 'none';
+            }
+        };
+
+        document.addEventListener('click', function(e) {
+            if (!document.querySelector('.search-wrapper').contains(e.target)) {
+                suggestionsList.style.display = 'none';
+            }
+        });
+
+    </script>
+</body>
+</html>
